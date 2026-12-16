@@ -1,0 +1,77 @@
+version: "3.8"
+
+# 业务服务定义已给，安全相关字段需要你补全。
+# 至少要让 qc-api 满足：非 root 运行、cap_drop: ALL、
+# 根文件系统只读、no-new-privileges。Nginx 端口需要限制暴露面。
+
+# 提示：docker inspect qc-api 可以查看 HostConfig.Privileged、HostConfig.CapDrop、HostConfig.SecurityOpt、Config.User 等字段，用来验证你的配置是否生效。
+
+services:
+  api:
+    build: ./app
+    container_name: qc-api
+    restart: unless-stopped
+
+    # TODO 1: 指定非 root 用户运行（容器内已创建 uid 1001 的 appuser）
+    # 防什么威胁：即使应用被 RCE 拿到 shell，也只是 uid 1001，
+    # 无法直接读写 root 文件、无法加载内核模块、无法篡改宿主 /etc/shadow。
+    # 对应 CVE-2022-0492 / CVE-2019-5736 类"容器内提权后逃逸"的纵深防御一层。
+    user: "1001:1001"
+
+    # TODO 2: 根文件系统只读；仅 /tmp 可写
+    # 防什么威胁：阻止攻击者在镜像层/根文件系统落地 webshell、改 crontab、写 ~/.bashrc、
+    # 覆盖 /etc/passwd。仅 /tmp 以 tmpfs 可写，满足运行期临时文件需要。
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+
+    # TODO 3: 丢弃全部能力（cap_drop）
+    # 防什么威胁：默认容器带有若干 capabilities；cap_drop: ALL 后，
+    # 容器内进程无法 mount、无法 chown、无法 raw socket 嗅探。
+    # 这是阻断 CAP_SYS_ADMIN 挂载 cgroup v1 写 release_agent（CVE-2022-0492）
+    # 以及多数容器逃逸链条的关键配置。本业务不需要任何额外能力，故不 cap_add。
+    cap_drop:
+      - ALL
+
+    # TODO 4: 阻止 setuid 提权（security_opt）
+    # 设置 PR_SET_NO_NEW_PRIVS，使 setuid/setgid 程序无法提升权限，
+    # 阻断"先 RCE 再本地提权"的二次提权路径。
+    security_opt:
+      - no-new-privileges:true
+
+    # 附加：禁止写字节码缓存
+    # 根文件系统只读时，Python 仍会尝试写 /app/__pycache__，写入失败不致命，
+    # 但会持续在启动日志里刷 Read-only file system，掩盖真实错误（实训缺陷 D4）。
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+
+    networks:
+      - backend
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: qc-nginx
+    restart: unless-stopped
+    ports:
+      # TODO 5: 只绑定 127.0.0.1，不要暴露到所有接口
+      # 防什么威胁：Docker 的端口映射走 nat PREROUTING 的 DNAT，包不经过 UFW 的 INPUT 链，
+      # 因此 UFW 无法限制 Docker 发布的端口。把 80/443 绑定到 127.0.0.1，
+      # DNAT 规则带上目的地址限制，外部网络无法匹配，从根本上收敛暴露面。
+      - "127.0.0.1:80:80"
+      - "127.0.0.1:443:443"
+    volumes:
+      - ./configs/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+      - ./logs/nginx:/var/log/nginx
+    depends_on:
+      - api
+    networks:
+      - frontend
+      - backend
+
+networks:
+  frontend:
+    driver: bridge
+  backend:
+    driver: bridge
+    internal: true
