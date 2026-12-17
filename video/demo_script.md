@@ -10,10 +10,10 @@
 | 录制工具 | EV 录屏（桌面已装），1280×720 / 30fps，麦克风单声道，录前测试 5 秒音量 |
 | 讲解分工 | 0:00—1:30 24-胡欣月（背景 + 部署）；1:30—2:30 20-张鹏程（主机加固）；2:30—3:30 39-徐羞凤（容器扫描）；3:30—5:00 01-张思悦（日志证据 + 局限） |
 | 拍摄顺序 | 先录 2:30—4:30 的两段终端实操，再录 0:00—1:30 与 4:30—5:00 的 PPT 讲解，最后补 `bash test.sh` 全 PASS 一屏 |
-| 画面与数字必须对齐 | `PASS=13 FAIL=0`；日志摘要 请求总数 24 / 唯一 IP 1 / 4xx-5xx 4 / Top IP `172.18.0.1: 24`；bad-test 四条告警含 `Privileged=true`，退出码 1 |
-| 录前准备 | 先 `sudo truncate -s 0 logs/nginx/access.log`，把 20 次业务 + 4 次探测写成 `/tmp/gen20.sh`、`/tmp/gen404.sh` 两个短脚本，录时直接 `bash` |
+| 画面与数字必须对齐 | `PASS=13 FAIL=0`；日志摘要 请求总数 28 / 唯一 IP 1 / 4xx-5xx 4 / Top IP `172.19.0.1: 28`；bad-test 四条告警含 `Privileged=true`，退出码 1 |
+| 录前准备 | 先 `sudo truncate -s 0 logs/nginx/access.log`，把 24 次业务 + 4 次探测写成 `/tmp/gen24.sh`、`/tmp/gen404.sh` 两个短脚本，录时直接 `bash` |
 | 时长控制 | 每段讲词约 110—130 字/30 秒，全片压在 5:00 以内；NG 只重录该时间段，不做整段重来 |
-| 后期与命名 | 剪映（桌面已装）拼段、加 3 处字幕（PASS=13 / Privileged=true / 172.18.0.1: 24），导出 `云计算251-Cloud Rampart-演示视频.mp4`，1080p 以下码率 4—6 Mbps |
+| 后期与命名 | 剪映（桌面已装）拼段、加 3 处字幕（PASS=13 / Privileged=true / 172.19.0.1: 28），导出 `云计算251-Cloud Rampart-演示视频.mp4`，1080p 以下码率 4—6 Mbps |
 | 交付前自查 | 播放检查：无黑屏长于 2 秒、无密码/终端私钥出现、`certs/` 内容不入镜；文件大小 < 200MB（提交平台限制） |
 
 ---
@@ -56,10 +56,10 @@
 
 ## 3:30—4:30  日志分析与证据文件
 
-【屏幕：for 循环制造 20 次访问，运行 log_analyze.py，cat 生成的三个文件】
+【屏幕：for 循环制造 24 次访问，运行 log_analyze.py，cat 生成的三个文件】
 
 讲解词：
-“日志分析脚本只用 Python 标准库，解析 Nginx combined 格式的 access.log，统计请求总数、唯一 IP、Top 10 访问 IP，以及高频的 4xx/5xx 异常路径。我们先把日志清空，制造 20 次正常业务请求，再用扫描器 UA 访问 /admin、/wp-login.php、/phpmyadmin、/.env 四个不存在的路径，各产生一条 404。运行脚本后，摘要显示请求总数 24、唯一 IP 1、4xx-5xx 4，Top IP 是 `172.18.0.1` 共 24 次——这是 docker-proxy 转发后以网桥网关作为源地址，不是 127.0.0.1；reports/evidence 下生成了 top_ips.csv、bad_requests.csv 和 log_summary.txt。Top IP 能帮我们发现异常高频访问者，异常路径统计能提示针对管理后台的扫描行为。这些 CSV 和告警日志、测试表一起，构成可审计的交付证据。”
+“日志分析脚本只用 Python 标准库，解析 Nginx combined 格式的 access.log，统计请求总数、唯一 IP、Top 10 访问 IP，以及高频的 4xx/5xx 异常路径。我们先把日志清空，制造 24 次正常业务请求，再用扫描器 UA 访问 /admin、/wp-login.php、/phpmyadmin、/.env 四个不存在的路径，各产生一条 404。运行脚本后，摘要显示请求总数 28、唯一 IP 1、4xx-5xx 4，Top IP 是 `172.19.0.1` 共 28 次——这是 docker-proxy 转发后以网桥网关作为源地址，不是 127.0.0.1；reports/evidence 下生成了 top_ips.csv、bad_requests.csv 和 log_summary.txt。Top IP 能帮我们发现异常高频访问者，异常路径统计能提示针对管理后台的扫描行为。这些 CSV 和告警日志、测试表一起，构成可审计的交付证据。”
 
 ---
 

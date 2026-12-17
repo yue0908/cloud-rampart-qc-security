@@ -37,7 +37,7 @@ cat reports/evidence/container_alerts.log
 docker rm -f bad-test
 
 # 7) 日志分析（先制造一些访问）
-for i in $(seq 1 20); do
+for i in $(seq 1 24); do
   curl -ks -X POST https://localhost/api/quality -H 'Content-Type: application/json' \
     -d "{\"image_id\":\"img-$i\"}" >/dev/null
 done

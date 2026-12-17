@@ -20,7 +20,7 @@
 | U7d | 只读根文件系统 | `docker inspect --format '{{.HostConfig.ReadonlyRootfs}}' qc-api` | `true` | 值为 true | PASS（手工验证，图 9-2）：`true`；容器内 `touch /x` 报 `Read-only file system` |
 | U7e | no-new-privileges | `docker inspect --format '{{json .HostConfig.SecurityOpt}}' qc-api` | 含 `no-new-privileges:true` | 配置存在 | PASS（手工验证，图 9-2）：`["no-new-privileges:true"]` |
 | U8 | 危险容器检测 | 预置 `docker run -d --name bad-test --privileged nginx:alpine` 后 `bash scripts/container_scan.sh bad-test` | `container_alerts.log` 出现 `Privileged=true`，脚本返回码非 0 | 日志含该字符串 | PASS：告警日志四条——`bad-test: Privileged=true`、`以 root 或空 User 运行（User=''）`、`未设置 no-new-privileges`、`CapDrop 未包含 ALL（当前: null）`；退出码 1。同次 `container_scan.sh` 扫 `qc-api` 零告警、退出码 0，`qc-nginx` 命中三条已记录的已知项 |
-| U9 | 日志分析 | `python3 scripts/log_analyze.py ./logs/nginx/access.log` | 生成 `top_ips.csv`、`bad_requests.csv`、`log_summary.txt` | 三文件均存在 | PASS：三文件生成于 `reports/evidence/`；摘要为请求总数 24、唯一 IP 1、4xx/5xx 4，Top IP `172.18.0.1: 24`，高频 4xx 为 `/admin`、`/.env`、`/phpmyadmin`、`/wp-login.php` 各 1 条 404 |
+| U9 | 日志分析 | `python3 scripts/log_analyze.py ./logs/nginx/access.log` | 生成 `top_ips.csv`、`bad_requests.csv`、`log_summary.txt` | 三文件均存在 | PASS：三文件生成于 `reports/evidence/`；摘要为请求总数 28、唯一 IP 1、4xx/5xx 4，Top IP `172.19.0.1: 28`，高频 4xx 为 `/admin`、`/.env`、`/phpmyadmin`、`/wp-login.php` 各 1 条 404 |
 
 ## 统计
 
@@ -31,5 +31,5 @@
 ## 复跑注意
 
 - U5a/U5b/U6 需要 sudo，U8 会临时创建并删除 `bad-test` 容器，因此 `test.sh` 需在有 sudo 与 Docker 权限的会话里跑。
-- 日志数字（24 / 4 / `172.18.0.1: 24`）以清空 `access.log` 后重放「20 次业务请求 + 4 次探测请求」为准；若未清空日志，请求总数会更大，属正常，不算失败。
+- 日志数字（28 / 4 / `172.19.0.1: 28`）以清空 `access.log` 后重放「24 次业务请求 + 4 次探测请求」为准；若未清空日志，请求总数会更大，属正常，不算失败。
 - 若 U4 失败，先查 `configs/nginx.conf` 的 `ssl_protocols` 是否被改回含 `TLSv1.1`，再 `docker compose restart nginx` 后重跑；若批量全 FAIL，先跑 `docker compose ps` 与 `curl -k https://localhost/health` 判断是服务未起还是检测脚本问题。
