@@ -100,6 +100,6 @@ log "主机加固完成。"
 
 
 # ------------ 说明 ----------------------#
-# 需补全实现
+# 以上为完整实现（骨架要求 1–8）。
 # 验收要求：连续执行两次不报错（幂等）；
 # sudo sshd -T 显示 permitrootlogin no、passwordauthentication no；sudo ufw status 显示 Status: active。

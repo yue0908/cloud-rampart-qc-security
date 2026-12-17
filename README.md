@@ -117,7 +117,7 @@ docker compose down
 | 完整项目 | `project/` | 8 个必做文件全部补全；上传前确认 LF 行尾（`.gitattributes` 已锁 `eol=lf`） |
 | 实测用例表 | `tests/test_cases.md` | U1—U9 + U7d/U7e 实测结果已填写 |
 | 原始日志与证据 | `logs/nginx/access.log`、`reports/evidence/*` | 原始日志、`container_alerts.log`、`top_ips.csv`、`bad_requests.csv`、`log_summary.txt` |
-| 演示视频 | `video/demo_script.md`（脚本） | 按脚本录制 5 分钟，命名 `云计算251-第1小组-演示视频.mp4` |
+| 演示视频 | `video/demo_script.md`（脚本） | 按脚本录制 5 分钟，命名 `云计算251-Cloud Rampart-演示视频.mp4` |
 
 推送 GitHub（加分项，仓库不要包含私钥与证据）：
 

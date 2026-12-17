@@ -4,7 +4,7 @@ set -euo pipefail
 # TODO 2: 执行 docker compose up -d --build
 # TODO 3: 轮询 https://localhost/health，最多等待 60 秒
 
-# deploy.sh 要求：一条命令完成“生成证书 → docker compose up -d --build → 轮询 /health 直到就绪”。骨架：
+# 一条命令完成：生成证书 → docker compose up -d --build → 轮询 /health 直到就绪（骨架要求 1–3 已补全）。
 
 echo "[1/3] 生成证书..."
 # 实现（对应 TODO 1）：证书落在 ./certs，deploy 前先生成，避免 Nginx 因缺证书启动失败。
