@@ -124,7 +124,7 @@ docker compose down
 ```bash
 cd project
 git init && git add . && git commit -m "feat: 云安全最小防护闭环（部署/加固/TLS/容器扫描/日志分析/验收）"
-git remote add origin https://github.com/<你的账号>/cloud-rampart-qc-security.git
+git remote add origin https://github.com/yue0908/cloud-rampart-qc-security.git
 git branch -M main && git push -u origin main
 ```
 
