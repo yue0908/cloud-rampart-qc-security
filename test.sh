@@ -24,8 +24,9 @@ PASS=0; FAIL=0
 ok() { echo "[PASS] $*"; PASS=$((PASS+1)); }
 ng() { echo "[FAIL] $*"; FAIL=$((FAIL+1)); }
 
-# U1 一键部署：qc-api 容器 running
-docker compose ps --status running 2>/dev/null | grep -q qc-api \
+# U1 一键部署：qc-api 容器 running（先整体捕获输出再 grep，避免 pipefail 下 SIGPIPE 误判）
+ps_out=$(docker compose ps --status running 2>/dev/null || true)
+grep -q 'qc-api' <<<"$ps_out" \
   && ok "U1 API 运行" || ng "U1 API 未运行"
 
 # U2 HTTPS 业务：返回含 result 的 JSON
@@ -67,12 +68,15 @@ else
   ng "U6b 443 未绑定回环"
 fi
 
-# U7 API 容器安全
-docker inspect --format '{{.HostConfig.Privileged}}' qc-api 2>/dev/null | grep -q 'false' \
+# U7 API 容器安全（同样先捕获输出再 grep，避免 pipefail 下 SIGPIPE 误判）
+priv=$(docker inspect --format '{{.HostConfig.Privileged}}' qc-api 2>/dev/null || true)
+grep -q 'false' <<<"$priv" \
   && ok "U7a 非 privileged" || ng "U7a privileged 异常"
-docker inspect --format '{{json .HostConfig.CapDrop}}' qc-api 2>/dev/null | grep -q '"ALL"' \
+capdrop=$(docker inspect --format '{{json .HostConfig.CapDrop}}' qc-api 2>/dev/null || true)
+grep -q '"ALL"' <<<"$capdrop" \
   && ok "U7b CapDrop ALL" || ng "U7b CapDrop 缺少 ALL"
-docker inspect --format '{{.Config.User}}' qc-api 2>/dev/null | grep -qE '^[0-9]+' \
+userid=$(docker inspect --format '{{.Config.User}}' qc-api 2>/dev/null || true)
+grep -qE '^[0-9]+' <<<"$userid" \
   && ok "U7c 非 root 用户" || ng "U7c User 为空或 root"
 
 # U8 危险容器检测（临时创建 bad-test，先抓输出再 grep，避免 pipefail 干扰）
