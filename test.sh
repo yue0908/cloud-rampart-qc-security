@@ -43,13 +43,17 @@ echo "$tls11" | grep -qi 'handshake failure\|no protocols\|unsupported protocol\
   && ok "U4 TLS 1.1 禁用" || ng "U4 TLS 1.1 仍可用"
 
 # U5 SSH 有效值（必须看 sshd -T 合并后的值，不看文件内容）
-sudo sshd -T 2>/dev/null | grep -q '^permitrootlogin no' \
+# 先整体捕获输出再 grep：grep -q 命中即退出会让仍在写入的 sshd 收到 SIGPIPE，
+# 在 set -o pipefail 下被误判为失败（Ubuntu 24.04 sudo 默认 use_pty 时易触发）。
+sshd_t=$(sudo sshd -T 2>/dev/null || true)
+grep -q '^permitrootlogin no' <<<"$sshd_t" \
   && ok "U5a root 登录禁用" || ng "U5a 未禁用 root 登录"
-sudo sshd -T 2>/dev/null | grep -q '^passwordauthentication no' \
+grep -q '^passwordauthentication no' <<<"$sshd_t" \
   && ok "U5b 密码登录禁用" || ng "U5b 未禁用密码登录"
 
 # U6 UFW 启用
-sudo ufw status 2>/dev/null | grep -q 'Status: active' \
+ufw_t=$(sudo ufw status 2>/dev/null || true)
+grep -q 'Status: active' <<<"$ufw_t" \
   && ok "U6 UFW 启用" || ng "U6 UFW 未启用"
 
 # U6b 443 仅绑定回环
